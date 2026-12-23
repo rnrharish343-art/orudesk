@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 100" fill="none" role="img" aria-label="OruDesk — Your Business, One Desk.">
+  <!-- Primary Horizontal Logo (Light Surface) -->
+  <g transform="translate(8, 2) scale(0.96)">
+    <path
+      d="M12 67.5V38C12 22.536 24.536 10 40 10H55.5L51.3 23H40C31.716 23 25 29.716 25 38V54.5L12 67.5Z"
+      fill="#BE1E2D"
+    />
+    <path
+      d="M60.2 10C75.553 10 88 22.447 88 37.8V71.5C88 80.613 80.613 88 71.5 88H65.5C64.395 88 63.5 87.105 63.5 86V78C63.5 76.343 62.157 75 60.5 75H27C25.895 75 25 75.895 25 77V86C25 87.105 24.105 88 23 88H14C12.895 88 12 87.105 12 86V74L23 63H71C73.209 63 75 61.209 75 59V37.8C75 29.626 68.374 23 60.2 23H56L60.2 10Z"
+      fill="#000000"
+    />
+    <rect x="37" y="40.5" width="26" height="17" rx="1.8" fill="#1A1A1A" />
+    <rect x="33" y="59" width="34" height="2.4" rx="1.2" fill="#1A1A1A" />
+  </g>
+  <text
+    x="114"
+    y="57"
+    font-family="'DM Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif"
+    font-size="48"
+    font-weight="700"
+    letter-spacing="-1.6"
+    fill="#000000"
+  >OruDesk<tspan fill="#BE1E2D">.</tspan></text>
+  <text
+    x="116"
+    y="77"
+    font-family="'DM Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif"
+    font-size="11.2"
+    font-weight="500"
+    letter-spacing="2.35"
+    fill="#404040"
+  >YOUR BUSINESS, ONE DESK.</text>
+</svg>
