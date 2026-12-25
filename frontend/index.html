@@ -4,22 +4,73 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>OruDesk</title>
 <link rel="icon" href="assets/favicon.png"><link rel="apple-touch-icon" href="assets/app-icon.png">
+<meta name="orudesk-api-base" content="">
+<meta name="orudesk-neon-auth-base" content="">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap">
 <link rel="stylesheet" href="css/styles.css">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('od-theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')}catch(e){}</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<div class="app" id="app">
+
+<section class="auth-screen" id="authScreen" aria-label="Authentication" hidden>
+  <button class="btn icon auth-theme" id="authTheme" type="button" aria-label="Toggle theme"></button>
+  <div class="auth-card card">
+    <div class="auth-brand">
+      <img class="l" src="assets/logo-light.png" alt="OruDesk">
+      <img class="d" src="assets/logo-dark.png" alt="OruDesk">
+    </div>
+
+    <div class="auth-checking" id="authChecking" role="status" hidden>
+      <p>Checking your session…</p>
+    </div>
+
+    <div id="authFormWrap">
+      <div class="auth-tabs" role="tablist" aria-label="Authentication mode">
+        <button type="button" role="tab" id="tabLogin" data-auth-mode="login" aria-selected="true">Sign in</button>
+        <button type="button" role="tab" id="tabRegister" data-auth-mode="register" aria-selected="false">Create account</button>
+      </div>
+
+      <h1 class="auth-title" id="authTitle">Sign in to OruDesk</h1>
+      <p class="auth-sub" id="authSub">Use your Neon Auth account to access your businesses.</p>
+
+      <div class="auth-notice" id="authConfigNotice" role="alert" hidden></div>
+      <div class="auth-notice" id="authMessage" role="alert" hidden></div>
+
+      <form id="authForm" novalidate>
+        <label id="authNameField" hidden>Full name
+          <input id="authName" name="name" type="text" autocomplete="name" placeholder="Your full name">
+        </label>
+        <label>Email address
+          <input id="authEmail" name="email" type="email" autocomplete="email" placeholder="you@business.com" required>
+        </label>
+        <label>Password
+          <span class="password-field">
+            <input id="authPassword" name="password" type="password" autocomplete="current-password" placeholder="Enter password" required>
+            <button class="password-toggle" type="button" data-password-toggle aria-label="Show password" aria-pressed="false"><i data-lucide="eye" aria-hidden="true"></i></button>
+          </span>
+        </label>
+        <button class="act primary auth-submit" id="authSubmit" type="submit">Sign in</button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<div class="app" id="app" hidden inert>
   <aside class="side" id="side" aria-label="Main navigation">
     <div class="head"><a class="brand" href="#dashboard" aria-label="OruDesk home">
       <img class="full l" src="assets/logo-light.png" alt=""><img class="full d" src="assets/logo-dark.png" alt="">
       <img class="mark l" src="assets/symbol-light.png" alt=""><img class="mark d" src="assets/symbol-dark.png" alt="">
     </a>
       <button class="btn icon collapse" id="collapse"></button></div>
-    <label class="biz"><span class="sr">Business</span><select id="biz"><option>Demo Traders</option><option>Demo Home Store</option></select></label>
+    <div class="biz">
+      <label for="biz"><span class="sr">Business</span><select id="biz" aria-label="Select business" disabled></select></label>
+      <div class="biz-meta" id="bizMeta" hidden>
+        <span class="role-badge" id="bizRole"></span>
+      </div>
+    </div>
     <nav id="nav"></nav>
-    <div class="user"><span class="av">DR</span><span class="txt"><b>Demo Retailer</b><small>Demo account</small></span></div>
+    <div class="user"><span class="av" id="userInitials">OD</span><span class="txt"><b id="userName">Account</b><small id="userRole">Not signed in</small></span></div>
   </aside>
   <div class="scrim" id="scrim"></div>
   <div class="body">
@@ -29,13 +80,23 @@
       <div class="search"><i data-lucide="search"></i><input id="q" type="search" placeholder="Search pages" aria-label="Search pages" autocomplete="off"><div class="pop" id="results" hidden></div></div>
       <button class="btn icon" id="theme"></button>
       <details class="dd"><summary class="btn icon" aria-label="Notifications"><i data-lucide="bell"></i></summary><div class="pop">No notifications yet.</div></details>
-      <details class="dd"><summary class="av" aria-label="Profile menu">DR</summary><div class="pop"><a href="#settings">Account settings</a><a href="#integrations">Integrations</a></div></details>
+      <details class="dd"><summary class="av" id="menuAvatar" aria-label="Profile menu">OD</summary><div class="pop">
+        <div class="pop-head"><b id="menuUserName">Account</b><small id="menuUserEmail"></small><small id="menuUserRole"></small></div>
+        <a href="#settings">Account settings</a>
+        <a href="#integrations">Integrations</a>
+        <button type="button" class="menu-action" id="logoutBtn">Sign out</button>
+      </div></details>
     </header>
     <main id="main" tabindex="-1"></main>
   </div>
 </div>
 <script src="js/lucide.min.js"></script>
+<script src="js/runtime-config.local.js"></script>
+<script src="js/config.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/api.js"></script>
 <script src="js/pages.js"></script>
+<script src="js/password-toggle.js"></script>
 <script src="js/app.js"></script>
 <script src="js/fx.js"></script>
 </body>

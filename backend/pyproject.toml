@@ -23,6 +23,11 @@ dependencies = [
 [tool.uv]
 package = false
 
+[tool.pytest.ini_options]
+markers = [
+    "postgresql: requires the dedicated local PostgreSQL test database",
+]
+
 [dependency-groups]
 dev = [
     "httpx2>=2.18.1",

@@ -15,7 +15,7 @@ const inr = n => '₹' + Number(n).toLocaleString('en-IN');
 const save = note => { if (note) db.log.unshift(note); store.set('od-data', JSON.stringify(db)); };
 const state = p => p.stock <= 0 ? 'Out of stock' : p.stock <= p.threshold ? 'Low stock' : 'Available';
 const tag = s => `<span class="tag ${/Out|Low|New|Cancel/.test(s) ? 'warn' : ''}">${esc(s)}</span>`;
-const table = (heads, rows) => `<div class="scroll"><table><thead><tr>${heads.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${heads.length}">Nothing to show.</td></tr>`}</tbody></table></div>`;
+const table = (heads, rows) => `<div class="scroll" role="region" tabindex="0" aria-label="Scrollable table: ${heads.join(', ')}"><table><thead><tr>${heads.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('') || `<tr><td class="empty-cell" colspan="${heads.length}">Nothing to show.</td></tr>`}</tbody></table></div>`;
 const card = (title, body) => `<section class="card"><h2>${title}</h2>${body}</section>`;
 const opts = (list, sel) => list.map(o => `<option ${o === sel ? 'selected' : ''}>${esc(o)}</option>`).join('');
 const btn = (act, key, label) => `<button class="act" data-act="${act}" data-key="${esc(key)}">${label}</button>`;
@@ -25,15 +25,32 @@ const field = ([key,label,type='text',value='',extra='required']) => `<label>${l
 
 function modal(title, html, onSave) {
   const d = document.createElement('dialog');
-  d.innerHTML = `<form><h2>${esc(title)}</h2>${html}<p class="err" role="alert"></p><menu><button type="button" class="act">Close</button>${onSave ? '<button class="act primary">Save</button>' : ''}</menu></form>`;
+  d.innerHTML = `<form><h2>${esc(title)}</h2>${html}<p class="err" role="alert"></p><menu><button type="button" class="act">Close</button>${onSave ? '<button type="submit" class="act primary">Save</button>' : ''}</menu></form>`;
   document.body.append(d);
   d.querySelector('[type=button]').onclick = () => d.close();
   d.onclose = () => d.remove();
   d.querySelector('form').onsubmit = async e => {
     e.preventDefault();
-    const error = await onSave(Object.fromEntries(new FormData(e.target)));
-    if (error) d.querySelector('.err').textContent = error;
-    else { d.close(); render(); }
+    const submit = e.target.querySelector('[type=submit]');
+    const close = e.target.querySelector('[type=button]');
+    const errorBox = d.querySelector('.err');
+    submit.disabled = true;
+    close.disabled = true;
+    submit.textContent = 'Saving…';
+    errorBox.textContent = '';
+    try {
+      const error = await onSave(Object.fromEntries(new FormData(e.target)));
+      if (error) errorBox.textContent = error;
+      else { d.close(); render(); }
+    } catch {
+      errorBox.textContent = 'Could not save this change. Please try again.';
+    } finally {
+      if (d.open && submit.isConnected) {
+        submit.disabled = false;
+        close.disabled = false;
+        submit.textContent = 'Save';
+      }
+    }
   };
   d.showModal();
 }
@@ -125,9 +142,80 @@ function profile(name) {
   return `<p><b>${esc(name)}</b><br>${esc(c?.email)}<br>${esc(c?.city)}</p><h3>Previous orders</h3><ul>${db.orders.filter(o => o.customer === name).map(o => `<li>${esc(o.id)}: ${esc(o.product)} (${esc(o.status)})</li>`).join('') || '<li>None yet</li>'}</ul>`;
 }
 const current = () => { const h = location.hash.slice(1); return Object.hasOwn(VIEWS, h) ? h : 'dashboard'; };
+function renderBusinessGate(ctx) {
+  const main = $('main');
+  if (ctx.businessesLoading) {
+    main.innerHTML = `<section class="card auth-empty-state" role="status"><h2>Loading businesses…</h2><p class="hint">Checking your authorized OruDesk workspaces.</p></section>`;
+    return true;
+  }
+
+  if (ctx.businessError) {
+    main.innerHTML = `<section class="card auth-empty-state"><h2>Could not load businesses</h2><p class="err" role="alert">${esc(ctx.businessError)}</p><div class="auth-empty-actions"><button type="button" class="act primary" id="retryBusinesses">Try again</button></div></section>`;
+    $('retryBusinesses').onclick = () => ctx.refreshBusinesses();
+    return true;
+  }
+
+  if (!ctx.business) {
+    main.innerHTML = `<section class="card auth-empty-state">
+      <h2>No business workspace yet</h2>
+      <p class="hint">Your account is signed in, but it does not belong to any business yet. Create your first business to continue.</p>
+      <form id="createBusinessForm">
+        ${field(['name', 'Business name', 'text', '', 'required maxlength="255"'])}
+        ${field(['business_type', 'Business type', 'text', 'retail', 'required maxlength="100"'])}
+        ${field(['description', 'Description (optional)', 'text', '', ''])}
+        <p class="err" id="createBusinessErr" role="alert"></p>
+        <div class="auth-empty-actions">
+          <button type="submit" class="act primary" id="createBusinessBtn">Create business</button>
+          <button type="button" class="act" id="refreshBusinessesBtn">Refresh</button>
+        </div>
+      </form>
+    </section>`;
+    $('refreshBusinessesBtn').onclick = () => ctx.refreshBusinesses();
+    $('createBusinessForm').onsubmit = async e => {
+      e.preventDefault();
+      const form = e.target;
+      const errEl = $('createBusinessErr');
+      const submitBtn = $('createBusinessBtn');
+      const values = Object.fromEntries(new FormData(form));
+      const name = String(values.name || '').trim();
+      const businessType = String(values.business_type || '').trim();
+      const description = String(values.description || '').trim();
+      if (!name || !businessType) {
+        errEl.textContent = 'Business name and type are required.';
+        return;
+      }
+      errEl.textContent = '';
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Creating…';
+      try {
+        await ctx.createBusiness({
+          name,
+          business_type: businessType,
+          description: description || null
+        });
+      } catch (error) {
+        errEl.textContent = error?.message || 'Unable to create business.';
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Create business';
+      }
+    };
+    return true;
+  }
+
+  return false;
+}
+
 function render() {
+  const ctx = window.OruDeskAppContext;
+  if (!ctx?.authenticated) return;
+  if (renderBusinessGate(ctx)) return;
+
   const focused = document.activeElement?.id;
-  $('main').innerHTML = '<p class="hint">Demo data, stored only in this browser.</p>' + VIEWS[current()]();
+  const notice = ctx.businessMessage
+    ? `<div class="auth-banner is-error" role="alert"><span>${esc(ctx.businessMessage)}</span></div>`
+    : '';
+  const roleText = ctx.business.role ? ` · Role: ${esc(ctx.business.role)}` : '';
+  $('main').innerHTML = `${notice}<p class="hint">Signed in to ${esc(ctx.business.name)}${roleText}. Page records below are local browser demo data until module APIs are connected.</p>${VIEWS[current()]()}`;
   document.body.classList.toggle('topnav', db.settings.layout === 'Top');
   const el = focused && $(focused);
   if (el) { el.focus(); if (el.type === 'search') el.setSelectionRange(el.value.length, el.value.length); }

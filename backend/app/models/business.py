@@ -11,6 +11,8 @@ from app.models.base import Base
 
 if TYPE_CHECKING:
     from app.models.business_member import BusinessMember
+    from app.models.customer import Customer
+    from app.models.order import Order
     from app.models.product import Product
 
 
@@ -38,6 +40,15 @@ class Business(Base):
         back_populates="business",
         cascade="all, delete-orphan",
         passive_deletes=True,
+    )
+    customers: Mapped[list[Customer]] = relationship(
+        back_populates="business",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+    orders: Mapped[list[Order]] = relationship(
+        back_populates="business",
+        passive_deletes="all",
     )
     products: Mapped[list[Product]] = relationship(
         back_populates="business",

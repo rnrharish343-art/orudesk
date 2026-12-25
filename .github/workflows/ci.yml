@@ -1,0 +1,77 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: orudesk_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d orudesk_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10
+        with:
+          version: "0.13.12"
+
+      - name: Install locked backend and test dependencies
+        run: uv sync --locked --all-groups
+        working-directory: backend
+
+      - name: Apply migrations to the disposable CI database
+        run: uv run --locked alembic upgrade head
+        working-directory: backend
+        env:
+          DATABASE_URL: postgresql+psycopg://postgres:postgres@127.0.0.1:5432/orudesk_test
+          DATABASE_URL_UNPOOLED: postgresql+psycopg://postgres:postgres@127.0.0.1:5432/orudesk_test
+
+      - name: Run complete backend suite, including PostgreSQL tests
+        run: timeout 10m uv run --locked pytest --run-postgresql -ra
+        working-directory: backend
+        env:
+          ORUDESK_TEST_POSTGRES_URL: postgresql+psycopg://postgres:postgres@127.0.0.1:5432/orudesk_test
+
+  frontend:
+    name: Frontend tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v7
+        with:
+          node-version: "20"
+
+      - name: Run complete frontend suite
+        run: timeout 5m node --test tests/*.test.mjs
+        working-directory: frontend
