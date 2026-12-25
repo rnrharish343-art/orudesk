@@ -54,7 +54,7 @@ jobs:
           DATABASE_URL_UNPOOLED: postgresql+psycopg://postgres:postgres@127.0.0.1:5432/orudesk_test
 
       - name: Run complete backend suite, including PostgreSQL tests
-        run: timeout 10m uv run --locked pytest --run-postgresql -ra
+        run: timeout 10m uv run --locked python -m pytest --run-postgresql -ra
         working-directory: backend
         env:
           ORUDESK_TEST_POSTGRES_URL: postgresql+psycopg://postgres:postgres@127.0.0.1:5432/orudesk_test
