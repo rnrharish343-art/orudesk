@@ -15,6 +15,12 @@ The frontend origin must be registered as a **Trusted Origin** in your Neon Auth
 
 No API host, Neon Auth URL, secret key, or credential is hardcoded.
 
+## Vercel production configuration
+
+Set the Vercel project root to `frontend/`. The checked-in `vercel.json` runs a small build script that writes the ignored `js/runtime-config.generated.js` file from the `ORUDESK_NEON_AUTH_BASE_URL` environment variable. Set that variable in the Vercel Production environment (and Preview if preview deployments should authenticate) to the Neon Auth HTTPS base URL from the Neon project settings. The value is public browser configuration; never put database credentials or signing secrets in it.
+
+Production uses `https://orudesk.onrender.com` as its API base. Local development continues to use `js/runtime-config.local.js` when present, or the current origin by default. Register the deployed Vercel origin as a Neon Auth Trusted Origin and add it to the backend's `CORS_ORIGINS` setting.
+
 ## Authentication & demo data
 
 - Authentication uses Neon Auth REST endpoints (`POST /sign-in/email`, `POST /sign-up/email`, `POST /sign-out`, `GET /get-session`, `GET /token`) with `credentials: 'include'`.

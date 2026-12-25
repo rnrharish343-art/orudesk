@@ -2,13 +2,40 @@
 // same values through meta tags. Capacitor can inject ORUDESK_RUNTIME_CONFIG.
 (() => {
   const runtimeConfig = globalThis.ORUDESK_RUNTIME_CONFIG;
+  const localHosts = new Set(['localhost', '127.0.0.1', '::1']);
+  const isLocalDevelopment = localHosts.has(window.location.hostname);
+  const productionApiBaseUrl = 'https://orudesk.onrender.com';
   const pickConfigured = (...values) =>
     values.find(value => typeof value === 'string' && value.trim())?.trim() || '';
 
   const apiMeta = document.querySelector('meta[name="orudesk-api-base"]')?.content;
   const configuredApiBase = pickConfigured(runtimeConfig?.apiBaseUrl, apiMeta);
-  const apiBaseUrl = new URL(configuredApiBase || window.location.origin, window.location.href)
-    .href.replace(/\/+$/, '');
+
+  function normalizeApiBaseUrl(rawUrl) {
+    if (!rawUrl) return '';
+    try {
+      const parsed = new URL(rawUrl, window.location.href);
+      if (
+        !parsed.hostname ||
+        parsed.username ||
+        parsed.password ||
+        parsed.search ||
+        parsed.hash ||
+        (!isLocalDevelopment &&
+          (parsed.protocol !== 'https:' || localHosts.has(parsed.hostname.toLowerCase())))
+      ) {
+        return '';
+      }
+      return parsed.href.replace(/\/+$/, '');
+    } catch {
+      return '';
+    }
+  }
+
+  const defaultApiBaseUrl = isLocalDevelopment
+    ? window.location.origin
+    : productionApiBaseUrl;
+  const apiBaseUrl = normalizeApiBaseUrl(configuredApiBase) || defaultApiBaseUrl;
 
   const authMeta = document.querySelector('meta[name="orudesk-neon-auth-base"]')?.content;
   const configuredAuthBase = pickConfigured(runtimeConfig?.neonAuthBaseUrl, authMeta);

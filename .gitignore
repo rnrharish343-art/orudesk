@@ -22,4 +22,5 @@ dist-ssr/
 # Local files
 *.local
 frontend/js/runtime-config.local.js
+frontend/js/runtime-config.generated.js
 .DS_Store
